@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INSILICO DYNAMICS | Computational Innovation</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- jQuery & 3Dmol.js -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://3dmol.org/build/3Dmol-min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 
+              cyan: '#00F2FE', 
+              blue: '#4FACFE', 
+              emerald: '#00FF87',
+              dark: '#0d1117'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0d1117; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1117; }
+    ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 3px; }
+    
+    .glow-cyan {
+      filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.4));
+    }
+  </style>
+</head>
+<body class="bg-[#0d1117] text-slate-100 h-screen flex flex-col font-sans overflow-hidden">
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="h-16 bg-[#161b22] border-b border-slate-800 flex items-center justify-between px-6 shrink-0 z-10">
+    <div class="flex items-center gap-4">
+      
+      <!-- TOP LEFT SETTINGS / ABOUT BUTTON -->
+      <button id="about-btn" class="p-2.5 text-slate-400 hover:text-cyan-300 bg-[#0d1117] hover:bg-slate-800 border border-slate-800 rounded-xl transition-all shadow-sm group" title="Settings & About Creator">
+        <i class="fa-solid fa-gear text-base group-hover:rotate-45 transition-transform duration-300"></i>
+      </button>
+
+      <!-- BRAND LOGO & TITLE (CUSTOM SVG INTEGRATED) -->
+      <div class="flex items-center gap-3">
+        <!-- Compact Version of Custom Helix J Logo -->
+        <div class="w-10 h-10 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="w-full h-full glow-cyan">
+            <defs>
+              <linearGradient id="navCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00F2FE" />
+                <stop offset="100%" stop-color="#4FACFE" />
+              </linearGradient>
+              <linearGradient id="navGreenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00FF87" />
+                <stop offset="100%" stop-color="#60EFFF" />
+              </linearGradient>
+              <filter id="navGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <g transform="translate(100, 100) scale(0.95)">
+              <path d="M -60,-35 C -25,-80 25,-80 60,-35 C 80,-10 80,25 60,50 C 25,80 -25,80 -60,50" fill="none" stroke="url(#navCyanGrad)" stroke-width="8" stroke-linecap="round" filter="url(#navGlow)"/>
+              <path d="M -60,35 C -25,80 25,80 60,35 C 80,10 80,-25 60,-50 C 25,-80 -25,-80 -60,-50" fill="none" stroke="url(#navGreenGrad)" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="-60" cy="-35" r="7" fill="#00F2FE" />
+              <circle cx="60" cy="-35" r="7" fill="#60EFFF" />
+              <circle cx="60" cy="35" r="7" fill="#00FF87" />
+              <circle cx="-60" cy="35" r="7" fill="#4FACFE" />
+              <path d="M 6 -16 L 6 4 C 6 12 0 16 -7 16 C -12 16 -16 12 -16 7" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" filter="url(#navGlow)" />
+            </g>
+          </svg>
+        </div>
+
+        <div>
+          <h1 class="font-extrabold text-base tracking-widest leading-none flex items-center gap-2 text-white">
+            INSILICO <span class="bg-gradient-to-r from-[#00F2FE] to-[#4FACFE] bg-clip-text text-transparent font-medium">DYNAMICS</span>
+            <span class="bg-cyan-500/10 text-[#00F2FE] border border-cyan-500/30 text-[9px] font-semibold px-2 py-0.5 rounded-full tracking-normal">AI Platform</span>
+          </h1>
+          <p class="text-[10px] font-semibold text-slate-400 tracking-wider mt-0.5">COMPUTATIONAL INNOVATION</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Controls: Search, Upload, AI Fold, Presets -->
+    <div class="flex items-center gap-2.5 w-full max-w-3xl justify-end">
+      <!-- Search -->
+      <div class="relative w-64">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input 
+          type="text" 
+          id="pdb-input" 
+          placeholder="PDB ID (e.g. 1TUP)..." 
+          class="w-full bg-[#0d1117] border border-slate-700/80 rounded-lg pl-9 pr-16 py-1.5 text-xs focus:outline-none focus:border-[#00F2FE] uppercase tracking-wider text-slate-200 placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500"
+          maxlength="4"
+          value="1TUP"
+        >
+        <button id="search-btn" class="absolute right-1 top-1/2 -translate-y-1/2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[11px] px-2.5 py-1 rounded font-medium transition-colors">
+          Fetch
+        </button>
+      </div>
+
+      <!-- Upload Sample -->
+      <label class="bg-[#21262d] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium cursor-pointer flex items-center gap-1.5 transition-colors shrink-0">
+        <i class="fa-solid fa-file-arrow-up text-[#00FF87]"></i>
+        <span>Upload</span>
+        <input type="file" id="file-input" accept=".pdb,.cif,.ent,.mol2,.xyz,.sdf" class="hidden">
+      </label>
+
+      <!-- ESMFold AI Sequence Prediction Button -->
+      <button id="ai-modal-btn" class="bg-gradient-to-r from-[#00F2FE] via-blue-500 to-emerald-400 hover:opacity-90 text-slate-950 text-xs px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-2 shadow-lg shadow-cyan-500/10 transition-all shrink-0">
+        <i class="fa-solid fa-wand-magic-sparkles text-slate-950"></i>
+        <span>AI Fold</span>
+      </button>
+
+      <!-- Presets -->
+      <select id="preset-select" class="bg-[#0d1117] border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-[#00F2FE]">
+        <option value="" disabled selected>Presets</option>
+        <option value="1TUP">p53 Suppressor (1TUP)</option>
+        <option value="6VXX">SARS-CoV-2 Spike (6VXX)</option>
+        <option value="1AON">GroEL Chaperonin (1AON)</option>
+        <option value="4P46">CRISPR-Cas9 (4P46)</option>
+        <option value="1INS">Insulin Monomer (1INS)</option>
+      </select>
+
+      <!-- Snapshot -->
+      <button id="export-btn" class="bg-[#21262d] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors" title="Export PNG Image">
+        <i class="fa-solid fa-camera"></i> Snapshot
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT TOOLBAR / CONTROLS PANEL -->
+    <aside class="w-80 bg-[#161b22] border-r border-slate-800 flex flex-col shrink-0 z-10 overflow-y-auto">
+      
+      <!-- Section 1: Representation -->
+      <div class="p-4 border-b border-slate-800">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-shapes text-[#00F2FE]"></i> Structure Style
+        </h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-style="cartoon" class="style-btn active bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-xs py-2 px-3 rounded-lg font-medium text-left flex items-center justify-between transition-all">
+            <span>Cartoon</span> <i class="fa-solid fa-ribbon text-xs"></i>
+          </button>
+          <button data-style="stick" class="style-btn bg-[#21262d] hover:bg-slate-700 text-slate-300 text-xs py-2 px-3 rounded-lg font-medium text-left flex items-center justify-between transition-all">
+            <span>Sticks</span> <i class="fa-solid fa-diagram-project text-xs"></i>
+          </button>
+          <button data-style="sphere" class="style-btn bg-[#21262d] hover:bg-slate-700 text-slate-300 text-xs py-2 px-3 rounded-lg font-medium text-left flex items-center justify-between transition-all">
+            <span>Spheres</span> <i class="fa-solid fa-circle text-xs"></i>
+          </button>
+          <button data-style="trace" class="style-btn bg-[#21262d] hover:bg-slate-700 text-slate-300 text-xs py-2 px-3 rounded-lg font-medium text-left flex items-center justify-between transition-all">
+            <span>C-α Trace</span> <i class="fa-solid fa-route text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 2: Color Scheme -->
+      <div class="p-4 border-b border-slate-800">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-palette text-[#00FF87]"></i> Color Scheme
+        </h3>
+        <div class="space-y-1.5">
+          <button data-color="plddt" id="plddt-color-btn" class="color-btn hidden w-full bg-[#21262d] border border-cyan-500/80 text-cyan-300 text-xs py-2 px-3 rounded-lg text-left flex items-center justify-between">
+            <span>AI Confidence (pLDDT)</span> <div class="w-4 h-4 rounded-full bg-gradient-to-r from-blue-600 via-yellow-400 to-orange-500"></div>
+          </button>
+          <button data-color="spectrum" class="color-btn active w-full bg-[#21262d] border border-cyan-500/50 text-slate-200 text-xs py-2 px-3 rounded-lg text-left flex items-center justify-between">
+            <span>Spectrum (Rainbow)</span> <div class="w-4 h-4 rounded-full bg-gradient-to-r from-blue-500 via-green-500 to-red-500"></div>
+          </button>
+          <button data-color="ss" class="color-btn w-full bg-[#21262d] border border-transparent hover:border-slate-700 text-slate-300 text-xs py-2 px-3 rounded-lg text-left flex items-center justify-between">
+            <span>Secondary Structure</span> <div class="w-4 h-4 rounded-full bg-gradient-to-r from-red-500 to-yellow-500"></div>
+          </button>
+          <button data-color="chain" class="color-btn w-full bg-[#21262d] border border-transparent hover:border-slate-700 text-slate-300 text-xs py-2 px-3 rounded-lg text-left flex items-center justify-between">
+            <span>By Chain ID</span> <div class="w-4 h-4 rounded-full bg-gradient-to-r from-purple-500 to-cyan-500"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 3: Surface -->
+      <div class="p-4 border-b border-slate-800">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center justify-between">
+          <span class="flex items-center gap-2"><i class="fa-solid fa-cloud text-blue-400"></i> Molecular Surface</span>
+          <input type="checkbox" id="surface-toggle" class="accent-cyan-400 cursor-pointer w-4 h-4">
+        </h3>
+        <div id="surface-controls" class="space-y-3 opacity-50 pointer-events-none transition-opacity">
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Opacity</span> <span id="opacity-val">80%</span>
+            </div>
+            <input type="range" id="opacity-slider" min="0.1" max="1.0" step="0.1" value="0.8" class="w-full accent-cyan-400">
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Metadata Card & AI Legend -->
+      <div class="p-4 flex-1">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-circle-info text-amber-400"></i> Structure Information
+        </h3>
+        <div id="meta-container" class="bg-[#0d1117] border border-slate-800 rounded-lg p-3 text-xs space-y-2">
+          <div>
+            <span class="text-slate-500 block">Structure Title</span>
+            <span id="meta-title" class="font-medium text-slate-200">Loading structure data...</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+            <div>
+              <span class="text-slate-500 block">Method</span>
+              <span id="meta-method" class="font-medium text-slate-300">-</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Resolution</span>
+              <span id="meta-resolution" class="font-medium text-slate-300">-</span>
+            </div>
+          </div>
+          
+          <!-- AI Confidence Legend -->
+          <div id="plddt-legend" class="hidden pt-2 border-t border-slate-800/80 space-y-1.5">
+            <span class="text-cyan-400 font-semibold block text-[11px]">AI Confidence (pLDDT):</span>
+            <div class="grid grid-cols-2 gap-1 text-[10px]">
+              <span class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded bg-[#0053D6]"></div> Very High (>90)</span>
+              <span class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded bg-[#65CBF3]"></div> High (70-90)</span>
+              <span class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded bg-[#FFDB13]"></div> Low (50-70)</span>
+              <span class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded bg-[#FF7D45]"></div> Very Low (<50)</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80">
+            <a id="rcsb-link" href="#" target="_blank" class="text-cyan-400 hover:underline flex items-center gap-1 text-[11px]">
+              View on RCSB PDB <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER 3D CANVAS VIEWPORT -->
+    <main class="flex-1 relative bg-[#0d1117]">
+      
+      <div id="viewer-container" class="w-full h-full relative"></div>
+
+      <!-- Floating Controls -->
+      <div class="absolute bottom-6 right-6 flex items-center gap-2 bg-[#161b22]/90 backdrop-blur border border-slate-800 p-1.5 rounded-xl shadow-2xl z-10">
+        <button id="reset-view-btn" class="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors" title="Center & Reset Zoom">
+          <i class="fa-solid fa-compress"></i>
+        </button>
+        <button id="spin-btn" class="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors" title="Toggle Auto-Rotate">
+          <i class="fa-solid fa-rotate text-sm"></i>
+        </button>
+        <div class="h-4 w-px bg-slate-800"></div>
+        <button id="fullscreen-btn" class="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors" title="Toggle Fullscreen">
+          <i class="fa-solid fa-expand"></i>
+        </button>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="absolute inset-0 bg-[#0d1117]/80 backdrop-blur-sm flex flex-col items-center justify-center z-20">
+        <div class="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p id="loading-text" class="text-sm font-medium text-slate-300">Fetching 3D Coordinates...</p>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- ================= ABOUT & SETTINGS MODAL POPUP ================= -->
+  <div id="about-modal" class="hidden fixed inset-0 bg-[#0d1117]/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div class="bg-[#161b22] border border-slate-800 rounded-2xl w-full max-w-xl p-6 shadow-2xl relative space-y-5 overflow-hidden">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-cyan-500/10 text-[#00F2FE] p-2 rounded-lg border border-cyan-500/20">
+            <i class="fa-solid fa-gear text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-white">Settings & Platform Info</h2>
+            <p class="text-xs text-slate-400">About InSilico Dynamics & Developer Profile</p>
+          </div>
+        </div>
+        <button id="close-about-btn" class="text-slate-400 hover:text-white p-1 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Full Logo Display Banner -->
+      <div class="bg-[#0d1117] border border-slate-800 rounded-xl p-3 flex justify-center items-center overflow-hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 350" class="w-full max-h-48">
+          <defs>
+            <linearGradient id="modalCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00F2FE" />
+              <stop offset="100%" stop-color="#4FACFE" />
+            </linearGradient>
+            <linearGradient id="modalGreenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00FF87" />
+              <stop offset="100%" stop-color="#60EFFF" />
+            </linearGradient>
+            <filter id="modalGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          <g transform="translate(160, 175)">
+            <path d="M -60,-35 C -25,-80 25,-80 60,-35 C 80,-10 80,25 60,50 C 25,80 -25,80 -60,50" fill="none" stroke="url(#modalCyanGrad)" stroke-width="7" stroke-linecap="round" filter="url(#modalGlow)"/>
+            <path d="M -60,35 C -25,80 25,80 60,35 C 80,10 80,-25 60,-50 C 25,-80 -25,-80 -60,-50" fill="none" stroke="url(#modalGreenGrad)" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+            <circle cx="-60" cy="-35" r="6" fill="#00F2FE" />
+            <circle cx="60" cy="-35" r="6" fill="#60EFFF" />
+            <circle cx="60" cy="35" r="6" fill="#00FF87" />
+            <circle cx="-60" cy="35" r="6" fill="#4FACFE" />
+            <path d="M 6 -16 L 6 4 C 6 12 0 16 -7 16 C -12 16 -16 12 -16 7" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" filter="url(#modalGlow)" />
+          </g>
+          <text x="280" y="165" fill="#ffffff" font-size="44" font-weight="800" letter-spacing="3">INSILICO</text>
+          <text x="280" y="210" fill="url(#modalCyanGrad)" font-size="26" font-weight="500" letter-spacing="9">DYNAMICS</text>
+          <text x="281" y="242" fill="#8b949e" font-size="12" font-weight="600" letter-spacing="4">COMPUTATIONAL INNOVATION</text>
+        </svg>
+      </div>
+
+      <!-- Creator Information -->
+      <div class="bg-gradient-to-r from-[#0d1117] to-[#161b22] border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+        <div class="w-12 h-12 bg-gradient-to-tr from-[#00F2FE] to-[#4FACFE] rounded-full flex items-center justify-center text-slate-950 text-xl font-bold shadow-lg shadow-cyan-500/20 shrink-0">
+          <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div>
+          <span class="bg-cyan-500/10 text-[#00F2FE] border border-cyan-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">Creator & Developer</span>
+          <h3 class="text-sm font-bold text-slate-100 mt-1">Junaid</h3>
+          <p class="text-xs text-cyan-300 font-medium flex items-center gap-1.5 mt-0.5">
+            <i class="fa-solid fa-flask-vial text-[#00FF87]"></i> Biotechnology Student
+          </p>
+        </div>
+      </div>
+
+      <!-- Purpose of Web -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-bullseye text-[#00F2FE]"></i> Mission & Purpose
+        </h4>
+        <p class="text-xs text-slate-300 leading-relaxed bg-[#0d1117]/60 border border-slate-800/80 rounded-xl p-3.5">
+          <strong>InSilico Dynamics</strong> delivers real-time molecular structure rendering, sequence folding via Meta AI's ESMFold model, and computational analysis tools for structural biologists and biotech enthusiasts.
+        </p>
+      </div>
+
+      <!-- Footer action -->
+      <div class="flex justify-end pt-1">
+        <button id="close-about-modal-btn" class="px-5 py-2 bg-[#21262d] hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition-colors">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= AI FOLD MODAL POPUP ================= -->
+  <div id="ai-modal" class="hidden fixed inset-0 bg-[#0d1117]/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div class="bg-[#161b22] border border-slate-800 rounded-2xl w-full max-w-xl p-6 shadow-2xl relative">
+      
+      <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-cyan-500/10 text-[#00F2FE] p-2 rounded-lg border border-cyan-500/20">
+            <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-white">Meta ESMFold AI Predictor</h2>
+            <p class="text-xs text-slate-400">Predict 3D protein structure directly from amino acid sequence</p>
+          </div>
+        </div>
+        <button id="close-modal-btn" class="text-slate-400 hover:text-white p-1 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="text-xs font-medium text-slate-300">Amino Acid Sequence (FASTA or raw letters)</label>
+            <button id="sample-seq-btn" class="text-[11px] text-[#00F2FE] hover:underline">Insert Sample (Insulin)</button>
+          </div>
+          <textarea 
+            id="sequence-input" 
+            rows="5" 
+            placeholder="Paste sequence here (e.g. GIVEQCCTSICSLYQLENYCN)..." 
+            class="w-full bg-[#0d1117] border border-slate-700/80 rounded-xl p-3 text-xs font-mono text-cyan-200 focus:outline-none focus:border-[#00F2FE] uppercase tracking-widest resize-none"
+          ></textarea>
+        </div>
+
+        <div class="bg-cyan-950/20 border border-cyan-800/40 rounded-xl p-3 text-[11px] text-cyan-300/80 flex items-start gap-2">
+          <i class="fa-solid fa-circle-info text-[#00F2FE] mt-0.5"></i>
+          <span>InSilico Dynamics uses Meta AI's transformer language model to fold sequences in real-time.</span>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-modal-btn" class="px-4 py-2 bg-[#21262d] hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium">Cancel</button>
+          <button id="run-ai-btn" class="px-5 py-2 bg-gradient-to-r from-[#00F2FE] to-blue-600 hover:opacity-90 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20">
+            <i class="fa-solid fa-play text-[10px]"></i> Predict Structure
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
+  <script>
+    let viewer = null;
+    let surfaceObj = null;
+    let currentPdb = '1TUP';
+    let currentStyle = 'cartoon';
+    let currentColor = 'spectrum';
+    let isSpinning = false;
+    let isAiModel = false;
+
+    $(document).ready(function () {
+      let element = $('#viewer-container');
+      viewer = $3Dmol.createViewer(element, { backgroundColor: '#0d1117' });
+
+      loadStructure(currentPdb);
+
+      // About Modal Handlers
+      $('#about-btn').on('click', () => $('#about-modal').removeClass('hidden'));
+      $('#close-about-btn, #close-about-modal-btn').on('click', () => $('#about-modal').addClass('hidden'));
+
+      // Search & Presets
+      $('#search-btn').on('click', function () {
+        let pdb = $('#pdb-input').val().trim().toUpperCase();
+        if (pdb.length === 4) loadStructure(pdb);
+      });
+
+      $('#pdb-input').on('keypress', function (e) {
+        if (e.which === 13) $('#search-btn').click();
+      });
+
+      $('#preset-select').on('change', function () {
+        let pdb = $(this).val();
+        $('#pdb-input').val(pdb);
+        loadStructure(pdb);
+      });
+
+      // Local file upload
+      $('#file-input').on('change', function (e) {
+        let file = e.target.files[0];
+        if (!file) return;
+
+        let reader = new FileReader();
+        showLoading(true, "Reading local file...");
+
+        reader.onload = function (evt) {
+          let contents = evt.target.result;
+          let extension = file.name.split('.').pop().toLowerCase();
+
+          isAiModel = false;
+          $('#plddt-color-btn').addClass('hidden');
+          $('#plddt-legend').addClass('hidden');
+
+          viewer.removeAllModels();
+          if (surfaceObj) { viewer.removeSurface(surfaceObj); surfaceObj = null; }
+
+          viewer.addModel(contents, extension);
+          applyStyles();
+          viewer.zoomTo();
+          viewer.render();
+
+          showLoading(false);
+          $('#meta-title').text(file.name);
+          $('#meta-method').text('Local Upload');
+          $('#meta-resolution').text('Custom File');
+          $('#pdb-input').val('');
+        };
+
+        reader.readAsText(file);
+      });
+
+      // AI Modal
+      $('#ai-modal-btn').on('click', () => $('#ai-modal').removeClass('hidden'));
+      $('#close-modal-btn, #cancel-modal-btn').on('click', () => $('#ai-modal').addClass('hidden'));
+      
+      $('#sample-seq-btn').on('click', function () {
+        $('#sequence-input').val('GIVEQCCTSICSLYQLENYCN');
+      });
+
+      $('#run-ai-btn').on('click', function () {
+        let rawSeq = $('#sequence-input').val().replace(/[^A-Z]/gi, '').toUpperCase();
+        if (!rawSeq) {
+          alert('Please enter a valid amino acid sequence.');
+          return;
+        }
+
+        $('#ai-modal').addClass('hidden');
+        predictWithESMFold(rawSeq);
+      });
+
+      // Style Selectors
+      $('.style-btn').on('click', function () {
+        $('.style-btn').removeClass('active bg-gradient-to-r from-cyan-600 to-blue-600 text-white').addClass('bg-[#21262d] text-slate-300');
+        $(this).addClass('active bg-gradient-to-r from-cyan-600 to-blue-600 text-white').removeClass('bg-[#21262d] text-slate-300');
+        currentStyle = $(this).data('style');
+        applyStyles();
+      });
+
+      // Color Selectors
+      $('.color-btn').on('click', function () {
+        $('.color-btn').removeClass('active border-cyan-500/50').addClass('border-transparent');
+        $(this).addClass('active border-cyan-500/50').removeClass('border-transparent');
+        currentColor = $(this).data('color');
+        applyStyles();
+      });
+
+      // Surface Controls
+      $('#surface-toggle').on('change', function () {
+        if (this.checked) {
+          $('#surface-controls').removeClass('opacity-50 pointer-events-none');
+          renderSurface();
+        } else {
+          $('#surface-controls').addClass('opacity-50 pointer-events-none');
+          if (surfaceObj) {
+            viewer.removeSurface(surfaceObj);
+            surfaceObj = null;
+            viewer.render();
+          }
+        }
+      });
+
+      $('#opacity-slider').on('input', function () {
+        let val = parseFloat($(this).val());
+        $('#opacity-val').text(Math.round(val * 100) + '%');
+        if ($('#surface-toggle').is(':checked')) renderSurface();
+      });
+
+      // Floating Toolbar Handlers
+      $('#reset-view-btn').on('click', function () {
+        if (viewer) { viewer.zoomTo(); viewer.render(); }
+      });
+
+      $('#spin-btn').on('click', function () {
+        isSpinning = !isSpinning;
+        $(this).toggleClass('text-cyan-400', isSpinning);
+        viewer.spin(isSpinning);
+      });
+
+      $('#fullscreen-btn').on('click', function () {
+        let elem = document.getElementById('viewer-container');
+        if (!document.fullscreenElement) {
+          elem.requestFullscreen().catch(err => alert(`Error: ${err.message}`));
+        } else {
+          document.exitFullscreen();
+        }
+      });
+
+      $('#export-btn').on('click', function () {
+        if (!viewer) return;
+        let imgData = viewer.png();
+        let link = document.createElement('a');
+        link.href = imgData;
+        link.download = `InSilico_${currentPdb}_structure.png`;
+        link.click();
+      });
+    });
+
+    async function predictWithESMFold(sequence) {
+      showLoading(true, "InSilico AI Folding (Meta ESMFold)...");
+
+      try {
+        const response = await fetch('https://api.esmatlas.com/foldSequence/v1/pdb/', {
+          method: 'POST',
+          body: sequence
+        });
+
+        if (!response.ok) throw new Error('ESMFold API prediction request failed.');
+
+        const pdbText = await response.text();
+
+        isAiModel = true;
+        currentColor = 'plddt';
+
+        $('#plddt-color-btn').removeClass('hidden').addClass('active');
+        $('#plddt-legend').removeClass('hidden');
+
+        viewer.removeAllModels();
+        if (surfaceObj) { viewer.removeSurface(surfaceObj); surfaceObj = null; }
+
+        viewer.addModel(pdbText, 'pdb');
+        applyStyles();
+        viewer.zoomTo();
+        viewer.render();
+
+        showLoading(false);
+        $('#meta-title').text(`AI Folded Sequence (${sequence.length} residues)`);
+        $('#meta-method').text('Meta ESMFold AI');
+        $('#meta-resolution').text('pLDDT Scaled');
+        $('#pdb-input').val('');
+      } catch (err) {
+        alert("AI Prediction Error: " + err.message);
+        showLoading(false);
+      }
+    }
+
+    function loadStructure(pdbId) {
+      showLoading(true, "Fetching 3D Coordinates...");
+      currentPdb = pdbId;
+      isAiModel = false;
+
+      $('#plddt-color-btn').addClass('hidden');
+      $('#plddt-legend').addClass('hidden');
+      if (currentColor === 'plddt') currentColor = 'spectrum';
+
+      if (surfaceObj) { viewer.removeSurface(surfaceObj); surfaceObj = null; }
+      $('#surface-toggle').prop('checked', false);
+      $('#surface-controls').addClass('opacity-50 pointer-events-none');
+
+      $3Dmol.download("pdb:" + pdbId, viewer, {}, function () {
+        applyStyles();
+        viewer.zoomTo();
+        viewer.render();
+        showLoading(false);
+        fetchMetadata(pdbId);
+      }, function(err) {
+        alert("Failed to load PDB ID: " + pdbId);
+        showLoading(false);
+      });
+    }
+
+    function applyStyles() {
+      if (!viewer) return;
+      viewer.setStyle({}, {});
+
+      let styleObj = {};
+      let colorSpec = {};
+
+      if (currentColor === 'plddt') {
+        colorSpec = {
+          colorfunc: function (atom) {
+            if (atom.b >= 90) return '#0053D6';
+            if (atom.b >= 70) return '#65CBF3';
+            if (atom.b >= 50) return '#FFDB13';
+            return '#FF7D45';
+          }
+        };
+      } else if (currentColor === 'spectrum') colorSpec = { color: 'spectrum' };
+      else if (currentColor === 'ss') colorSpec = { colorscheme: 'ssPyMOL' };
+      else if (currentColor === 'chain') colorSpec = { colorscheme: 'chain' };
+      else if (currentColor === 'amino') colorSpec = { colorscheme: 'amino' };
+
+      if (currentStyle === 'cartoon') styleObj = { cartoon: colorSpec };
+      else if (currentStyle === 'stick') styleObj = { stick: { ...colorSpec, radius: 0.15 } };
+      else if (currentStyle === 'sphere') styleObj = { sphere: { ...colorSpec, scale: 0.25 } };
+      else if (currentStyle === 'trace') styleObj = { line: { ...colorSpec, linewidth: 2 } };
+
+      viewer.setStyle({}, styleObj);
+      viewer.render();
+    }
+
+    function renderSurface() {
+      if (!viewer) return;
+      if (surfaceObj) viewer.removeSurface(surfaceObj);
+
+      let opacity = parseFloat($('#opacity-slider').val());
+      surfaceObj = viewer.addSurface($3Dmol.SurfaceType.MS, {
+        opacity: opacity,
+        color: 'white'
+      });
+      viewer.render();
+    }
+
+    function fetchMetadata(pdbId) {
+      $('#rcsb-link').attr('href', `https://www.rcsb.org/structure/${pdbId}`);
+      
+      $.ajax({
+        url: `https://data.rcsb.org/rest/v1/core/entry/${pdbId}`,
+        type: 'GET',
+        success: function (data) {
+          $('#meta-title').text(data.struct.title || 'N/A');
+          $('#meta-method').text(data.exptl[0]?.method || 'N/A');
+          let res = data.rcsb_entry_info.resolution_combined[0];
+          $('#meta-resolution').text(res ? res + ' Å' : 'N/A');
+        },
+        error: function () {
+          $('#meta-title').text('PDB Entry ' + pdbId);
+          $('#meta-method').text('N/A');
+          $('#meta-resolution').text('N/A');
+        }
+      });
+    }
+
+    function showLoading(show, text = "Loading...") {
+      $('#loading-text').text(text);
+      if (show) {
+        $('#loading-overlay').removeClass('hidden').addClass('flex');
+      } else {
+        $('#loading-overlay').addClass('hidden').removeClass('flex');
+      }
+    }
+  </script>
+
+</body>
+</html>
